@@ -1,0 +1,94 @@
+<!DOCTYPE web-app PUBLIC
+ "-//Sun Microsystems, Inc.//DTD Web Application 2.3//EN"
+ "http://java.sun.com/dtd/web-app_2_3.dtd" >
+
+<web-app xmlns="http://xmlns.jcp.org/xml/ns/javaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee
+                             http://xmlns.jcp.org/xml/ns/javaee/web-app_4_0.xsd"
+         version="4.0">
+
+  <!--
+     ContextLoaderListener 创建的是父容器，适合放：
+       Service
+       Mapper
+       DataSource
+       TransactionManag
+
+    DispatcherServlet 创建的是 Spring MVC 子容器，适合放：
+         Controller
+         HandlerMapping
+         HandlerAdapter
+         MessageConverter
+
+    请求链路大概是：
+        浏览器/Postman
+            ↓
+        Jetty/Tomcat
+            ↓
+        web.xml
+            ↓
+        DispatcherServlet
+            ↓
+        Controller
+            ↓
+        Service
+            ↓
+        Mapper
+            ↓
+        MySQL
+  -->
+  <!-- Spring 根容器配置文件位置 -->
+  <context-param>
+      <param-name>contextConfigLocation</param-name>
+      <param-value>classpath:applicationContext.xml</param-value>
+  </context-param>
+
+  <!-- 启动Spring根容器： Service  Mapper DataSource 事务等放这里 -->
+  <listener>
+      <listener-class>org.springframework.web.context.ContextLoaderListener</listener-class>
+  </listener>
+
+  <!-- Spring MVC前端控制器：所有的Http请求先进入这里 -->
+  <servlet>
+      <servlet-name>springMvc</servlet-name>
+      <servlet-class>org.springframework.web.servlet.DispatcherServlet</servlet-class>
+
+      <!-- Spring MVC子容器配置文件位置 -->
+      <init-param>
+          <param-name>contextConfigLocation</param-name>
+          <param-value>classpath:spring-mvc.xml</param-value>
+      </init-param>
+
+      <!-- 项目启动时就初始化，而不是第一次请求时才初始化 -->
+      <load-on-startup>1</load-on-startup>
+  </servlet>
+
+  <!-- 表示除了静态资源等特殊情况，绝大多数请求都交给DispatcherServlet -->
+  <servlet-mapping>
+      <servlet-name>springMvc</servlet-name>
+      <url-pattern>/</url-pattern>
+  </servlet-mapping>
+
+  <!-- 处理POST/PUT请求中文乱码 -->
+  <filter>
+      <filter-name>characterEncodingFilter</filter-name>
+      <filter-class>org.springframework.web.filter.CharacterEncodingFilter</filter-class>
+      <init-param>
+          <!-- 默认是ISO-8859-1 -->
+          <param-name>encoding</param-name>
+          <param-value>UTF-8</param-value>
+      </init-param>
+      <init-param>
+          <!-- 默认为false，表示只有没有指定编码时才使用 -->
+          <param-name>forceEncoding</param-name>
+          <param-value>true</param-value>
+      </init-param>
+  </filter>
+
+  <filter-mapping>
+    <filter-name>characterEncodingFilter</filter-name>
+    <!-- 匹配所有请求 -->
+    <url-pattern> /*</url-pattern>
+  </filter-mapping>
+</web-app>
